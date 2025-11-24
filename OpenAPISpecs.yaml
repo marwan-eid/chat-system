@@ -1,0 +1,492 @@
+openapi: 3.0.0
+info:
+  title: ChatSystemCollection
+  version: 1.0.0
+  description: >
+    A robust and high-performance chat system API designed to handle a large volume of concurrent requests. It allows clients to create applications, which act as containers for chats. Each chat, in turn, contains messages.
+    The system is built with a focus on scalability, performance, and data integrity.
+    A key architectural feature is the use of a hybrid system: a **Go** service handles high-throughput chat and message creation endpoints, while a **Ruby on Rails** API provides the main business logic for reading data and managing applications.
+servers:
+  - url: http://localhost:3000
+    description: Ruby on Rails API (for read operations and application management)
+  - url: http://localhost:8080
+    description: Go Writer API (for high-performance chat and message creation)
+paths:
+  /applications:
+    x-server: http://localhost:3000
+    post:
+      summary: Create an Application
+      description: Creates a new application. Each application is a container for chats.
+      tags:
+        - Applications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: The name of the application.
+                  example: "My New App"
+              required:
+                - name
+      responses:
+        '201':
+          description: Application created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+    get:
+      summary: List Applications
+      description: Retrieves a paginated list of all applications.
+      tags:
+        - Applications
+      parameters:
+        - name: page
+          in: query
+          description: The page number to retrieve.
+          schema:
+            type: integer
+            default: 1
+        - name: items
+          in: query
+          description: The number of items to display per page.
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: A paginated list of applications.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pagy:
+                    type: object
+                    description: Pagination metadata.
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Application'
+  /applications/{application_token}:
+    x-server: http://localhost:3000
+    parameters:
+      - name: application_token
+        in: path
+        required: true
+        description: The unique token identifying the application.
+        schema:
+          type: string
+    get:
+      summary: Get an Application
+      description: Retrieves a single application by its token.
+      tags:
+        - Applications
+      responses:
+        '200':
+          description: Application details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '404':
+          description: Application not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Update an Application
+      description: Updates the name of an existing application.
+      tags:
+        - Applications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: The new name for the application.
+                  example: "My Updated App"
+              required:
+                - name
+      responses:
+        '200':
+          description: Application updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '404':
+          description: Application not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /applications/{application_token}/chats:
+    parameters:
+      - name: application_token
+        in: path
+        required: true
+        description: The unique token identifying the application.
+        schema:
+          type: string
+    post:
+      summary: Create a Chat
+      description: >
+        Creates a new chat within an application. This is a high-performance endpoint handled by the Go writer.
+        The chat is created asynchronously. The response returns the chat number immediately, and the client should poll the GET endpoint to confirm creation.
+      tags:
+        - Chats
+      x-server: http://localhost:8080
+      responses:
+        '202':
+          description: Chat creation request accepted. The chat number is returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  number:
+                    type: integer
+                    description: The sequential number of the chat within the application.
+                    example: 1
+        '404':
+          description: Application not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      summary: List Chats in an Application
+      description: Retrieves a paginated list of chats within a specific application.
+      tags:
+        - Chats
+      x-server: http://localhost:3000
+      parameters:
+        - name: page
+          in: query
+          description: The page number to retrieve.
+          schema:
+            type: integer
+            default: 1
+        - name: items
+          in: query
+          description: The number of items to display per page.
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: A paginated list of chats.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pagy:
+                    type: object
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Chat'
+        '404':
+          description: Application not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /applications/{application_token}/chats/{chat_number}:
+    x-server: http://localhost:3000
+    parameters:
+      - name: application_token
+        in: path
+        required: true
+        description: The token of the application containing the chat.
+        schema:
+          type: string
+      - name: chat_number
+        in: path
+        required: true
+        description: The sequential number of the chat within the application.
+        schema:
+          type: integer
+    get:
+      summary: Get a Chat
+      description: Retrieves a single chat by its number within an application.
+      tags:
+        - Chats
+      responses:
+        '200':
+          description: Chat details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chat'
+        '404':
+          description: Application or chat not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /applications/{application_token}/chats/{chat_number}/messages:
+    parameters:
+      - name: application_token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: chat_number
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      summary: Create a Message
+      description: >
+        Creates a new message in a chat. This is a high-performance endpoint handled by the Go writer.
+        The message is created asynchronously. The response returns the message number immediately.
+      tags:
+        - Messages
+      x-server: http://localhost:8080
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  description: The content of the message.
+                  example: "This is my first message!"
+              required:
+                - body
+      responses:
+        '202':
+          description: Message creation request accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  number:
+                    type: integer
+                    description: The sequential number of the message within the chat.
+                    example: 1
+        '404':
+          description: Application or chat not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      summary: List Messages in a Chat
+      description: Retrieves a paginated list of messages within a specific chat.
+      tags:
+        - Messages
+      x-server: http://localhost:3000
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: items
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: A paginated list of messages.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  pagy:
+                    type: object
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+        '404':
+          description: Application or chat not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /applications/{application_token}/chats/{chat_number}/messages/{message_number}:
+    x-server: http://localhost:3000
+    parameters:
+      - name: application_token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: chat_number
+        in: path
+        required: true
+        schema:
+          type: integer
+      - name: message_number
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Get a Message
+      description: Retrieves a single message by its number from within a chat.
+      tags:
+        - Messages
+      responses:
+        '200':
+          description: Message details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Application, chat, or message not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Update a Message
+      description: Updates the body of an existing message.
+      tags:
+        - Messages
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  description: The updated content of the message.
+                  example: "This is the updated message."
+              required:
+                - body
+      responses:
+        '200':
+          description: Message updated successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '404':
+          description: Application, chat, or message not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /applications/{application_token}/chats/{chat_number}/messages/search:
+    x-server: http://localhost:3000
+    parameters:
+      - name: application_token
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: chat_number
+        in: path
+        required: true
+        schema:
+          type: integer
+    get:
+      summary: Search Messages
+      description: Performs a full-text search for messages within a chat. Powered by Elasticsearch.
+      tags:
+        - Messages
+      parameters:
+        - name: q
+          in: query
+          required: true
+          description: The search query string.
+          schema:
+            type: string
+            example: "first"
+      responses:
+        '200':
+          description: An array of messages that match the search query.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '404':
+          description: Application or chat not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Application:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The name of the application.
+          example: "My Awesome App"
+        token:
+          type: string
+          description: A unique, system-generated token for the application.
+          example: "a_unique_token_string"
+        chats_count:
+          type: integer
+          description: The number of chats in this application (cached).
+          example: 0
+    Chat:
+      type: object
+      properties:
+        number:
+          type: integer
+          description: The sequential number of the chat within the application.
+          example: 1
+        messages_count:
+          type: integer
+          description: The number of messages in this chat (cached).
+          example: 0
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Message:
+      type: object
+      properties:
+        number:
+          type: integer
+          description: The sequential number of the message within the chat.
+          example: 1
+        body:
+          type: string
+          description: The content of the message.
+          example: "This is a message."
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: A message describing the error.
+          example: "Couldn't find Application"

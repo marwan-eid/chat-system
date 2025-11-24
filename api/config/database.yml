@@ -1,0 +1,19 @@
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  username: <%= ENV.fetch("DATABASE_USERNAME", "root") %>
+  password: <%= ENV.fetch("DATABASE_PASSWORD", "") %>
+  host: <%= ENV.fetch("DATABASE_HOST", "db") %>
+
+development:
+  <<: *default
+  database: chat_system_development
+
+test:
+  <<: *default
+  database: chat_system_test
+
+production:
+  <<: *default
+  database: chat_system_production

@@ -1,0 +1,6 @@
+:concurrency: 5
+:queues:
+  - default
+  - low
+:timeout: 25
+:verbose: true

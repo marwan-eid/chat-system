@@ -1,0 +1,35 @@
+# JMeter
+JMeter_TestPlan.jmx
+/JMeter_Results_Reports/
+/JMeter_Results/
+*.jtl
+
+# Ruby/Rails
+/api/log/*
+/api/tmp/*
+/api/storage/*
+/api/vendor/bundle/
+/api/.byebug_history
+/api/node_modules/
+/api/yarn-error.log
+/api/coverage/
+/api/public/system
+/api/public/packs
+/api/public/packs-test
+/api/public/assets
+
+# Go
+/go-writer/go-writer
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# General
+.DS_Store
+*.swo
+*.swp
+*~
+.idea/
+.vscode/
